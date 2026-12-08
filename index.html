@@ -2489,6 +2489,8 @@ $('#formProduto').addEventListener('submit', e=>{
   e.preventDefault(); const d=formData(e.target);
   add(S.produtos,{nome:d.nome,genero:d.genero,ambiente:d.ambiente,status:d.status,
                   marca:d.marca||'',obs:d.obs||''});
+  const novo=S.produtos[0];
+  if(novo && novo.status==='Acabou') reporItemAcabado(novo);
   e.target.reset(); render(); toast('Produto adicionado 📦');
 });
 
@@ -2554,6 +2556,49 @@ document.addEventListener('submit', e=>{ if(e.target.closest('.backdrop')) fecha
 $('#fDesBusca').addEventListener('input', render);
 $('#desSort').addEventListener('change', e=>{ FD.sort=e.target.value; render(); });
 
+/* ==================== ESTOQUE → DESEJOS (item acabou) ====================
+   Se um produto fica "Acabou", ele entra sozinho na lista de desejos com
+   necessidade MÉDIA. Quando o item é repostado (sai de "Acabou"), o desejo
+   automático pendente é removido. */
+function desejoEstoque(pid){ return S.desejos.find(d=>d.autoEstoque===pid && !d.comprado); }
+function valorUltimaCompra(nome){
+  const n=String(nome||'').trim().toLowerCase(); if(!n) return 0;
+  const hist=S.despesas.filter(g=>String(g.descricao||'').toLowerCase().includes(n))
+    .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
+  return hist.length? num(hist[0].valor) : 0;
+}
+function reporItemAcabado(p, silencioso){
+  if(!p || p.status!=='Acabou' || desejoEstoque(p.id)) return false;
+  S.desejos.unshift({id:uid(), nome:p.nome, valor:valorUltimaCompra(p.nome),
+    prioridade:'Média', alvo:'', loja:'', obs:'', comprado:false, autoEstoque:p.id});
+  if(!silencioso){
+    save(); render();
+    toast('📦 “'+p.nome+'” acabou — entrou na lista com necessidade média');
+  }
+  return true;
+}
+function reporItemPronto(p){
+  const d=p? desejoEstoque(p.id):null;
+  if(d){ del(S.desejos,d.id); return true; }
+  return false;
+}
+function syncEstoqueDesejos(){
+  let mudou=false;
+  S.produtos.forEach(p=>{
+    if(p.status==='Acabou'){ if(!desejoEstoque(p.id)){ reporItemAcabado(p,true); mudou=true; } }
+    else if(reporItemPronto(p)) mudou=true;
+  });
+  /* remove desejos automáticos órfãos (produto excluído) */
+  for(let i=S.desejos.length-1;i>=0;i--){
+    const d=S.desejos[i];
+    if(d.autoEstoque && !d.comprado && !S.produtos.some(p=>p.id===d.autoEstoque)){
+      S.desejos.splice(i,1); mudou=true;
+    }
+  }
+  if(mudou) save();
+  return mudou;
+}
+
 /* =========================== AÇÕES (delegação) =========================== */
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-act]'); if(!b) return;
@@ -2568,8 +2613,11 @@ document.addEventListener('click', e=>{
     case 'del-mercado': del(S.mercados,id); break;
     case 'del-desejo': del(S.desejos,id); break;
     case 'toggle-desejo': { const d=S.desejos.find(x=>x.id===id); if(d){ d.comprado=!d.comprado; save(); } } break;
-    case 'del-produto': del(S.produtos,id); break;
-    case 'set-status': { const p=S.produtos.find(x=>x.id===id); if(p){ p.status=b.dataset.status; save(); } } break;
+    case 'del-produto': { const p=S.produtos.find(x=>x.id===id); if(p) reporItemPronto(p); del(S.produtos,id); } break;
+    case 'set-status': { const p=S.produtos.find(x=>x.id===id);
+      if(p){ p.status=b.dataset.status;
+        if(p.status==='Acabou') reporItemAcabado(p); else reporItemPronto(p);
+        save(); } } break;
     case 'del-promo': del(S.promocoes,id); break;
     case 'del-recarga': { const r=S.recargas.find(x=>x.id===id);
       if(r){ S.bilheteSaldo=Math.max(0,num(S.bilheteSaldo)-num(r.valor)); del(S.recargas,id); } } break;
@@ -3079,10 +3127,12 @@ function renderDesejos(){
       <div class="dcard-top">
         <span class="badge ${d.prioridade==='Alta'?'r':d.prioridade==='Média'?'a':'n'}">${esc(d.prioridade)}</span>
         <span class="badge ${d.comprado?'g':'n'}">${d.comprado?'Comprado':'Pendente'}</span>
+        ${d.autoEstoque?'<span class="badge n">📦 Estoque</span>':''}
       </div>
       <div class="dcard-name">${esc(d.nome)}</div>
       <div class="dcard-price">${brl(d.valor)}</div>
       <div class="dcard-meta">
+        ${d.autoEstoque?'<span>📦 Necessidade média — item acabou em casa</span>':''}
         ${d.loja?`<span>📍 ${esc(d.loja)}</span>`:''}
         ${d.alvo?`<span>📅 ${dataBR(d.alvo)} · ${prazo}</span>`:''}
         ${d.obs?`<span>${esc(d.obs)}</span>`:''}
@@ -3268,6 +3318,7 @@ function renderCasa(){
             <span class="tag">${esc(p.genero)}</span>
             <span class="badge ${p.ambiente==='quarto'?'k':'n'}">${p.ambiente==='quarto'?'🛏️ Quarto':'🏠 Casa'}</span>
             ${p.marca?`<span>${esc(p.marca)}</span>`:''}
+            ${desejoEstoque(p.id)?'<span class="badge a">⭐ Na lista</span>':''}
           </div>
           ${p.obs?`<div class="mt">${esc(p.obs)}</div>`:''}
           <div class="row">
@@ -3390,6 +3441,7 @@ window.addEventListener('scroll', ()=>{
 function init(){
   $('#formRenda').data.value = hoje();
   applyTheme(getSavedTheme());
+  syncEstoqueDesejos();
   render();
   // primeira visita: abre o seletor de tema
   let first=false;
