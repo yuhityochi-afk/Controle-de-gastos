@@ -81,6 +81,8 @@
   --radius:4px;
   --shadow:none;
   --glow:none;
+  /* degradês do tema */
+  --grad-1:#3b82f6; --grad-2:#7c5cff; --grad-3:#06b6d4;
 }
 
 html,body{margin:0;padding:0}
@@ -711,6 +713,9 @@ html[data-theme="steampunk"] {
   --radius: 2px;
   --shadow: 0 14px 34px -18px rgba(0, 0, 0, .85);
   --glow: 0 0 0 1px rgba(232, 184, 114, .55), 0 8px 26px -12px rgba(232, 184, 114, .5);
+
+  /* degradês do tema */
+  --grad-1:#e8b872; --grad-2:#a9762f; --grad-3:#6b4a22;
 }
 
 html[data-theme="phoebe"] {
@@ -753,6 +758,9 @@ html[data-theme="phoebe"] {
   --radius: 3px;
   --shadow: 0 18px 40px -24px rgba(0, 0, 0, .9);
   --glow: 0 0 18px -8px rgba(116, 230, 212, .65), 0 12px 34px -20px rgba(0, 0, 0, .9);
+
+  /* degradês do tema */
+  --grad-1:#74e6d4; --grad-2:#7fe8ff; --grad-3:#a58bd6;
 }
 
 html[data-theme="olivia"] {
@@ -796,6 +804,9 @@ html[data-theme="olivia"] {
   --radius: 10px;
   --shadow: 0 16px 36px -22px rgba(90, 60, 90, .45);
   --glow: 0 10px 26px -14px rgba(240, 79, 136, .55);
+
+  /* degradês do tema */
+  --grad-1:#f26fa5; --grad-2:#5fa8e0; --grad-3:#f9b8d1;
 }
 
 html[data-theme="edgerunners"] {
@@ -838,6 +849,9 @@ html[data-theme="edgerunners"] {
   --radius: 0;
   --shadow: 0 16px 40px -20px rgba(0, 0, 0, .95);
   --glow: 0 0 0 1px rgba(252, 238, 10, .55), 0 12px 30px -12px rgba(255, 30, 110, .5);
+
+  /* degradês do tema */
+  --grad-1:#fcee0a; --grad-2:#ff2e88; --grad-3:#00e5ff;
 }
 
 html[data-theme="punisher"] {
@@ -880,6 +894,9 @@ html[data-theme="punisher"] {
   --radius: 3px;
   --shadow: 0 18px 40px -24px rgba(0, 0, 0, .9);
   --glow: 0 0 18px -8px rgba(229, 53, 43, .7), 0 12px 34px -20px rgba(0, 0, 0, .9);
+
+  /* degradês do tema */
+  --grad-1:#e5352b; --grad-2:#5a8ac0; --grad-3:#8f8fe0;
 }
 
 
@@ -1057,6 +1074,334 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px !important}
 input[type=checkbox]{-webkit-appearance:checkbox;appearance:auto}
 input[type=date],input[type=month]{min-height:40px}
+
+/* ==========================================================
+   DEGRADÊS — camadas de cor em todas as superfícies
+   ========================================================== */
+body{
+  background:
+    radial-gradient(75vw 50vh at 8% -12%, color-mix(in srgb, var(--grad-1) 17%, transparent), transparent 62%),
+    radial-gradient(65vw 45vh at 98% -6%, color-mix(in srgb, var(--grad-2) 14%, transparent), transparent 62%),
+    radial-gradient(90vw 55vh at 50% 118%, color-mix(in srgb, var(--grad-3) 12%, transparent), transparent 68%),
+    var(--bg);
+}
+
+/* ---------------- Topbar ---------------- */
+.topbar{
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--grad-1) 15%, transparent), transparent 78%),
+    color-mix(in srgb, var(--bg) 94%, transparent);
+}
+.topbar.scrolled{
+  box-shadow:0 18px 44px -28px color-mix(in srgb, var(--grad-1) 70%, transparent);
+}
+.brand-mark{
+  background:linear-gradient(140deg, var(--grad-1), var(--grad-2) 60%, var(--grad-3));
+  border-color:transparent;
+  box-shadow:0 6px 18px -8px color-mix(in srgb, var(--grad-1) 80%, transparent);
+}
+.brand-text h1{
+  background:linear-gradient(95deg, var(--accent), var(--grad-1) 55%, var(--grad-2));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.monthbox{
+  background:linear-gradient(135deg,
+    color-mix(in srgb, var(--grad-1) 16%, var(--input-bg)),
+    color-mix(in srgb, var(--grad-2) 13%, var(--input-bg)));
+}
+
+/* ---------------- Abas ---------------- */
+.tabs button.on::after{
+  background:linear-gradient(90deg, var(--grad-1), var(--grad-2) 55%, var(--grad-3));
+}
+
+/* ---------------- Chips de resumo ---------------- */
+.chips{
+  background:linear-gradient(90deg,
+    color-mix(in srgb, var(--grad-1) 13%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 11%, var(--panel)) 55%,
+    color-mix(in srgb, var(--grad-3) 8%, var(--panel)));
+}
+.chip{
+  background:linear-gradient(160deg,
+    color-mix(in srgb, var(--grad-1) 10%, var(--card)),
+    color-mix(in srgb, var(--grad-2) 6%, var(--card)) 70%,
+    var(--card));
+}
+
+/* ---------------- Marquee ---------------- */
+.marquee{
+  background:linear-gradient(90deg,
+    color-mix(in srgb, var(--grad-1) 16%, var(--bg)),
+    color-mix(in srgb, var(--grad-2) 14%, var(--bg)) 50%,
+    color-mix(in srgb, var(--grad-3) 10%, var(--bg)));
+}
+.marquee-inner span{
+  background:linear-gradient(90deg, var(--accent), var(--grad-1) 45%, var(--grad-2));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+
+/* ---------------- Cartões e estatísticas ---------------- */
+.card{
+  background:linear-gradient(168deg,
+    color-mix(in srgb, var(--grad-1) 8%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 5%, var(--panel)) 45%,
+    var(--panel));
+}
+.stat{
+  background:linear-gradient(155deg,
+    color-mix(in srgb, var(--grad-1) 15%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 8%, var(--panel)) 55%,
+    var(--panel));
+}
+.stat::before{background:linear-gradient(180deg, var(--accent), var(--grad-1) 45%, var(--grad-2))}
+.stat.green::before{background:linear-gradient(180deg, var(--green), color-mix(in srgb, var(--green) 45%, var(--grad-3)))}
+.stat.red::before{background:linear-gradient(180deg, var(--red), color-mix(in srgb, var(--red) 45%, var(--grad-2)))}
+.stat.amber::before{background:linear-gradient(180deg, var(--amber), color-mix(in srgb, var(--amber) 45%, var(--grad-1)))}
+.stat.purple::before{background:linear-gradient(180deg, var(--purple), color-mix(in srgb, var(--purple) 45%, var(--grad-2)))}
+.stat.pink::before{background:linear-gradient(180deg, var(--pink), color-mix(in srgb, var(--pink) 45%, var(--grad-1)))}
+
+/* ---------------- Formulários e busca ---------------- */
+form.inline{
+  background:linear-gradient(150deg,
+    color-mix(in srgb, var(--grad-1) 7%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 5%, var(--panel)) 55%,
+    var(--panel));
+}
+.field input,.field textarea{
+  background:linear-gradient(160deg,
+    color-mix(in srgb, var(--grad-1) 6%, var(--input-bg)),
+    color-mix(in srgb, var(--grad-2) 4%, var(--input-bg)));
+}
+/* selects mantêm a setinha (background-image em camadas) */
+.field select,.sort-sel{
+  background-image:
+    linear-gradient(45deg,transparent 50%,var(--muted) 50%),
+    linear-gradient(135deg,var(--muted) 50%,transparent 50%),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--grad-1) 7%, var(--input-bg)),
+      color-mix(in srgb, var(--grad-2) 5%, var(--input-bg)));
+  background-position:calc(100% - 17px) 55%, calc(100% - 12px) 55%, 0 0;
+  background-size:5px 5px, 5px 5px, 100% 100%;
+  background-repeat:no-repeat;
+}
+.search input{
+  background:linear-gradient(120deg,
+    color-mix(in srgb, var(--grad-1) 8%, var(--input-bg)),
+    color-mix(in srgb, var(--grad-2) 6%, var(--input-bg)));
+}
+.metarow input{
+  background:linear-gradient(160deg,
+    color-mix(in srgb, var(--grad-1) 7%, var(--input-bg)),
+    color-mix(in srgb, var(--grad-2) 5%, var(--input-bg)));
+}
+
+/* ---------------- Botões ---------------- */
+.btn{
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--grad-1) 32%, transparent),
+      transparent 52%,
+      color-mix(in srgb, var(--grad-2) 32%, transparent)),
+    var(--btn-fill);
+}
+.btn.ghost:hover{
+  background:linear-gradient(135deg,
+    color-mix(in srgb, var(--grad-1) 24%, transparent),
+    color-mix(in srgb, var(--grad-2) 24%, transparent));
+}
+.btn.ok{background:linear-gradient(135deg, color-mix(in srgb, var(--green) 80%, #ffffff), var(--green))}
+.btn.warn{background:linear-gradient(135deg, color-mix(in srgb, var(--amber) 80%, #ffffff), var(--amber))}
+.btn.danger:hover{
+  background:linear-gradient(135deg,
+    color-mix(in srgb, var(--rose) 24%, transparent),
+    color-mix(in srgb, var(--red) 24%, transparent));
+}
+
+/* ---------------- Selos ---------------- */
+.badge.g{background:linear-gradient(135deg, color-mix(in srgb, var(--green) 26%, transparent), color-mix(in srgb, var(--green) 8%, transparent))}
+.badge.a{background:linear-gradient(135deg, color-mix(in srgb, var(--amber) 26%, transparent), color-mix(in srgb, var(--amber) 8%, transparent))}
+.badge.r{background:linear-gradient(135deg, color-mix(in srgb, var(--rose) 26%, transparent), color-mix(in srgb, var(--rose) 8%, transparent))}
+.badge.p{background:linear-gradient(135deg, color-mix(in srgb, var(--violet) 28%, transparent), color-mix(in srgb, var(--violet) 8%, transparent))}
+.badge.k{background:linear-gradient(135deg, rgba(255,122,217,.24), rgba(255,122,217,.07))}
+.badge.n{background:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.03))}
+
+/* ---------------- Barras ---------------- */
+.bar{
+  background:linear-gradient(90deg,
+    color-mix(in srgb, var(--grad-1) 16%, var(--track)),
+    color-mix(in srgb, var(--grad-2) 14%, var(--track)));
+}
+.bar i{background:linear-gradient(90deg, var(--grad-1), var(--grad-2))}
+.bar i.ok{background:linear-gradient(90deg, var(--green), color-mix(in srgb, var(--green) 55%, var(--grad-3)))}
+.bar i.over{background:linear-gradient(90deg, var(--rose), color-mix(in srgb, var(--rose) 55%, var(--amber)))}
+.hp-bar{
+  background:linear-gradient(90deg,
+    color-mix(in srgb, var(--grad-1) 18%, var(--track)),
+    color-mix(in srgb, var(--grad-2) 16%, var(--track)));
+}
+.hp-bar i{background:linear-gradient(90deg, var(--grad-1), var(--grad-2) 55%, var(--grad-3))}
+.hp-bar i.ok{background:linear-gradient(90deg, var(--green), color-mix(in srgb, var(--green) 50%, var(--grad-3)))}
+.hp-bar i.warn{background:linear-gradient(90deg, var(--amber), color-mix(in srgb, var(--amber) 50%, var(--rose)))}
+.hp-bar i.over{background:linear-gradient(90deg, var(--rose), color-mix(in srgb, var(--rose) 45%, var(--grad-2)))}
+
+/* ---------------- Gráficos / dicas / fontes ---------------- */
+.chart-box{
+  background:linear-gradient(170deg,
+    color-mix(in srgb, var(--grad-1) 9%, var(--card)),
+    color-mix(in srgb, var(--grad-2) 5%, var(--card)) 50%,
+    var(--card));
+}
+.hint{
+  background:linear-gradient(100deg,
+    color-mix(in srgb, var(--grad-1) 13%, var(--card)),
+    color-mix(in srgb, var(--grad-2) 8%, var(--card)) 55%,
+    var(--card));
+}
+.src{
+  background:linear-gradient(150deg,
+    color-mix(in srgb, var(--grad-1) 8%, var(--card)),
+    color-mix(in srgb, var(--grad-2) 5%, var(--card)) 60%,
+    var(--card));
+}
+.src .dot{background:linear-gradient(135deg, var(--grad-1), var(--grad-2))}
+
+/* ---------------- Kanban ---------------- */
+.kcol{
+  background:linear-gradient(180deg,
+    color-mix(in srgb, var(--grad-1) 8%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 5%, var(--panel)) 40%,
+    var(--panel));
+}
+.kitem{
+  background:linear-gradient(160deg,
+    color-mix(in srgb, var(--grad-1) 7%, var(--card)),
+    color-mix(in srgb, var(--grad-2) 4%, var(--card)) 55%,
+    var(--card));
+}
+
+/* ---------------- Toolbar / saúde / cartões de desejo ---------------- */
+.toolbar{
+  background:linear-gradient(120deg,
+    color-mix(in srgb, var(--grad-1) 12%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 9%, var(--panel)) 60%,
+    color-mix(in srgb, var(--grad-3) 6%, var(--panel)));
+}
+.party-hp{
+  background:linear-gradient(160deg,
+    color-mix(in srgb, var(--grad-1) 16%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 10%, var(--panel)) 50%,
+    var(--panel));
+}
+.dcard{
+  background:linear-gradient(165deg,
+    color-mix(in srgb, var(--grad-1) 11%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 6%, var(--panel)) 50%,
+    var(--panel));
+}
+.dcard.p-alta{background:linear-gradient(165deg,
+    color-mix(in srgb, var(--rose) 16%, var(--panel)),
+    color-mix(in srgb, var(--rose) 5%, var(--panel)) 55%,
+    var(--panel))}
+.dcard.p-media{background:linear-gradient(165deg,
+    color-mix(in srgb, var(--amber) 15%, var(--panel)),
+    color-mix(in srgb, var(--amber) 5%, var(--panel)) 55%,
+    var(--panel))}
+.dcard.done{background:linear-gradient(165deg,
+    color-mix(in srgb, var(--grad-3) 7%, var(--panel)), var(--panel))}
+
+/* ---------------- Sub-abas e chips de filtro ---------------- */
+.subtabs button.on{
+  background:linear-gradient(135deg,
+    color-mix(in srgb, var(--grad-1) 26%, var(--btn-fill)),
+    color-mix(in srgb, var(--grad-2) 26%, var(--btn-fill)));
+  color:var(--btn-ink);
+}
+.chip-row button.on,.toggle-chip:has(input:checked){
+  background:linear-gradient(135deg,
+    color-mix(in srgb, var(--grad-1) 26%, var(--btn-fill)),
+    color-mix(in srgb, var(--grad-2) 26%, var(--btn-fill)));
+  color:var(--btn-ink);
+}
+
+/* ---------------- Tabelas ---------------- */
+tbody tr:hover{
+  background:linear-gradient(90deg,
+    color-mix(in srgb, var(--grad-1) 10%, transparent),
+    color-mix(in srgb, var(--grad-2) 6%, transparent));
+}
+
+/* ---------------- Estado vazio ---------------- */
+.empty{
+  background:linear-gradient(160deg,
+    color-mix(in srgb, var(--grad-1) 7%, transparent),
+    color-mix(in srgb, var(--grad-2) 5%, transparent));
+}
+
+/* ---------------- Toast / FAB ---------------- */
+.toast{
+  background:linear-gradient(135deg,
+    color-mix(in srgb, var(--grad-1) 34%, var(--btn-fill)),
+    color-mix(in srgb, var(--grad-2) 34%, var(--btn-fill)));
+  color:var(--btn-ink);
+}
+.fab{
+  background:linear-gradient(140deg,
+    color-mix(in srgb, var(--grad-1) 34%, var(--btn-fill)),
+    color-mix(in srgb, var(--grad-2) 34%, var(--btn-fill)));
+  color:var(--btn-ink);
+  box-shadow:0 12px 30px -10px color-mix(in srgb, var(--grad-1) 75%, transparent);
+}
+
+/* ---------------- Modais ---------------- */
+.backdrop{
+  background:linear-gradient(150deg,
+    color-mix(in srgb, var(--grad-1) 30%, var(--backdrop)),
+    color-mix(in srgb, var(--grad-2) 26%, var(--backdrop)) 55%,
+    color-mix(in srgb, var(--grad-3) 18%, var(--backdrop)));
+}
+.modal{
+  background:linear-gradient(175deg,
+    color-mix(in srgb, var(--grad-1) 10%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 6%, var(--panel)) 35%,
+    var(--panel));
+}
+.modal-head{
+  background:linear-gradient(180deg,
+    color-mix(in srgb, var(--grad-1) 9%, var(--panel)), var(--panel));
+}
+
+/* ---------------- Splash de temas ---------------- */
+.splash{
+  background:
+    radial-gradient(70vw 55vh at 12% 8%, color-mix(in srgb, var(--grad-1) 24%, transparent), transparent 62%),
+    radial-gradient(65vw 50vh at 90% 92%, color-mix(in srgb, var(--grad-2) 22%, transparent), transparent 62%),
+    radial-gradient(80vw 60vh at 55% 50%, color-mix(in srgb, var(--grad-3) 12%, transparent), transparent 70%),
+    var(--bg);
+}
+.theme-card{
+  background:linear-gradient(170deg,
+    color-mix(in srgb, var(--grad-1) 8%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 5%, var(--panel)) 50%,
+    var(--panel));
+}
+.theme-card:hover{
+  background:linear-gradient(170deg,
+    color-mix(in srgb, var(--grad-1) 16%, var(--panel)),
+    color-mix(in srgb, var(--grad-2) 12%, var(--panel)) 55%,
+    var(--panel));
+}
+
+/* ---------------- Rodapé: filete em degradê ---------------- */
+footer{
+  border-top:0;
+  background-image:linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--grad-1) 55%, transparent) 28%,
+    color-mix(in srgb, var(--grad-2) 55%, transparent) 72%, transparent);
+  background-repeat:no-repeat;
+  background-size:100% 1px;
+  background-position:top center;
+}
 </style>
 </head>
 <body>
