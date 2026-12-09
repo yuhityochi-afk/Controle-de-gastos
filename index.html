@@ -1542,6 +1542,10 @@ footer{
 .paw{display:inline-block;vertical-align:-2px;pointer-events:none;flex:none}
 .btn .paw{margin-right:1px}
 .modal-head .paw{width:15px;height:15px;margin-right:5px;color:var(--accent)}
+
+/* ---------- Sincronização automática ---------- */
+.sync-auto{display:flex;align-items:center;gap:7px;font-size:.83rem;font-weight:600;color:var(--ink);cursor:pointer;user-select:none}
+.sync-auto input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
 </style>
 </head>
 <body>
@@ -2046,7 +2050,7 @@ footer{
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tSync">
     <div class="modal-head"><h2 id="tSync">☁ Sincronizar com o GitHub</h2><button class="icon-btn" data-close aria-label="Fechar">✕</button></div>
     <div class="modal-body">
-      <p class="sync-lead">Os dados ficam num arquivo JSON dentro de um repositório <b>privado</b> — configure uma vez por aparelho e use <b>Enviar</b> / <b>Baixar</b> para manter o computador e o celular com a mesma lista.</p>
+      <p class="sync-lead">Os dados ficam num arquivo JSON dentro de um repositório <b>privado</b> — configure uma vez por aparelho e com a <b>sincronização automática</b> ligada os dados sobem e descem sozinhos — os botões ficam para quando você quiser sincronizar na mão.</p>
       <form class="inline" id="formSync">
         <div class="field"><label>Repositório (proprietário/nome)</label>
           <input name="repo" id="syncRepo" placeholder="yuhityochi-afk/dados-gestor" value="yuhityochi-afk/dados-gestor"></div>
@@ -2055,6 +2059,9 @@ footer{
         <div class="field"><label>Token de acesso (PAT)</label>
           <input name="token" id="syncToken" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… ou github_pat_…">
           <small class="sync-help">Crie em <a href="https://github.com/settings/tokens/new?scopes=repo&description=Gestor+de+Gastos" target="_blank" rel="noopener">github.com/settings/tokens</a> com o escopo <b>repo</b>. Guarde o token só neste aparelho.</small></div>
+        <div class="field"><label>&nbsp;</label>
+          <label class="sync-auto"><input type="checkbox" id="syncAutoChk" checked> 🔄 Sincronização automática</label>
+          <small class="sync-help">Ao abrir, puxa os dados mais recentes do GitHub; após cada alteração, envia sozinho (com ~5 s de espera). Se os dois aparelhos mudarem ao mesmo tempo, vale o registro mais recente.</small></div>
         <div class="field"><label>&nbsp;</label>
           <div class="sync-actions">
             <button class="btn ok" type="button" id="syncEnviar">⬆ Enviar</button>
@@ -2285,7 +2292,7 @@ function flashSaved(){
   clearTimeout(_saveT);
   _saveT=setTimeout(()=>el.classList.remove('show'),1800);
 }
-function save(){ try{ S.atualizadoEm=Date.now(); localStorage.setItem(CHAVE, JSON.stringify(S)); flashSaved(); }catch(e){ toast('Erro ao salvar: '+e.message); } }
+function save(){ try{ S.atualizadoEm=Date.now(); localStorage.setItem(CHAVE, JSON.stringify(S)); flashSaved(); syncAgendar(); }catch(e){ toast('Erro ao salvar: '+e.message); } }
 function add(arr, obj){ arr.unshift(Object.assign({id:uid()}, obj)); save(); }
 function del(arr, id){ const i=arr.findIndex(x=>x.id===id); if(i>-1) arr.splice(i,1); save(); }
 
@@ -2744,12 +2751,17 @@ function syncCampos(){
           path:(($('#syncPath')&&$('#syncPath').value)||'dados.json').trim()||'dados.json',
           token:($('#syncToken')&&$('#syncToken').value||'').trim()};
 }
-function syncSalvarCfg(){ const c=syncCampos(); syncGravarCfg(c); return c; }
+function syncSalvarCfg(){
+  const c=Object.assign(syncCfg(), syncCampos());   /* preserva ultimo/auto */
+  const chk=$('#syncAutoChk'); if(chk) c.auto=!!chk.checked;
+  syncGravarCfg(c); return c;
+}
 function syncCarregarCfg(){
   const c=syncCfg();
   if($('#syncRepo')) $('#syncRepo').value=c.repo||'yuhityochi-afk/dados-gestor';
   if($('#syncPath')) $('#syncPath').value=c.path||'dados.json';
   if($('#syncToken')) $('#syncToken').value=c.token||'';
+  const chk=$('#syncAutoChk'); if(chk) chk.checked=c.auto!==false;
   syncStatus(c.ultimo? 'Última sincronização neste aparelho: '+c.ultimo
                      : 'Ainda não sincronizado neste aparelho.', '');
 }
@@ -2761,9 +2773,15 @@ function syncUrl(c){ return 'https://api.github.com/repos/'+c.repo+'/contents/'+
 function syncHdr(c){ return {'Authorization':'Bearer '+c.token,
   'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}; }
 function syncMarcar(c){ c.ultimo=syncHora(); syncGravarCfg(c); }
+function aplicarRemoto(dados, c){
+  S=Object.assign(structuredClone(DEFAULT), dados, {metas:Object.assign({},DEFAULT.metas,dados.metas||{})});
+  S.atualizadoEm = Number(dados.atualizadoEm||0) || Date.now();
+  try{ localStorage.setItem(CHAVE, JSON.stringify(S)); flashSaved(); }catch(e){}
+  render(); syncMarcar(c);
+}
 
-async function syncEnviar(){
-  const c=syncSalvarCfg();
+async function syncEnviar(auto){
+  const c= auto? syncCfg() : syncSalvarCfg();
   if(!c.repo||!c.token){ syncStatus('Preencha o repositório e o token.','err'); return; }
   syncStatus('Enviando dados para o GitHub…','load');
   try{
@@ -2777,9 +2795,10 @@ async function syncEnviar(){
       body:JSON.stringify({message:'sync — '+syncHora(),content:conteudo,sha:sha})});
     if(!r1.ok){ let m=''; try{ m=(await r1.json()).message||''; }catch(e){}
       throw new Error(m||('GitHub respondeu '+r1.status)); }
-    save(); syncMarcar(c);
+    try{ localStorage.setItem(CHAVE, JSON.stringify(S)); flashSaved(); }catch(e){}
+    syncMarcar(c);
     syncStatus('✅ Enviado — os outros aparelhos já podem baixar.','ok');
-    toast('Dados enviados ao GitHub ☁');
+    if(!auto) toast('Dados enviados ao GitHub ☁');
   }catch(e){ syncStatus('⚠️ Falha ao enviar: '+e.message,'err'); }
 }
 
@@ -2797,19 +2816,56 @@ async function syncBaixar(){
     const rem=Number(dados.atualizadoEm||0), loc=Number(S.atualizadoEm||0);
     if(rem<loc && !confirm('Este aparelho tem dados mais recentes que o GitHub. Substituir pelos do GitHub mesmo assim?')){
       syncStatus('Download cancelado — seus dados locais foram mantidos.',''); return; }
-    S=Object.assign(structuredClone(DEFAULT), dados, {metas:Object.assign({},DEFAULT.metas,dados.metas||{})});
-    S.atualizadoEm = rem || Date.now();
-    try{ localStorage.setItem(CHAVE, JSON.stringify(S)); flashSaved(); }catch(e){}
-    render(); syncMarcar(c);
+    aplicarRemoto(dados, c);
     syncStatus('✅ Baixado — este aparelho está com os dados do GitHub.','ok');
     toast('Dados baixados do GitHub ☁');
   }catch(e){ syncStatus('⚠️ Falha ao baixar: '+e.message,'err'); }
 }
 
 $('#btnSync').addEventListener('click', ()=>{ abrirModal('modalSync'); syncCarregarCfg(); });
-$('#syncEnviar').addEventListener('click', syncEnviar);
-$('#syncBaixar').addEventListener('click', syncBaixar);
+$('#syncEnviar').addEventListener('click', ()=>syncEnviar());
+$('#syncBaixar').addEventListener('click', ()=>syncBaixar());
 $('#formSync').addEventListener('submit', e=>{ e.preventDefault(); e.stopPropagation(); syncEnviar(); });
+
+
+/* ---------- sincronização automática ---------- */
+var syncTimer=null, syncLiberado=false, syncRodando=false;
+function syncAtiva(){ const c=syncCfg(); return c.auto!==false && !!(c.repo&&c.token); }
+function syncAgendar(){
+  if(!syncLiberado || !syncAtiva() || syncTimer) return;
+  syncTimer=setTimeout(()=>{ syncTimer=null; syncAuto(); }, 5000);
+}
+function syncFlush(){ if(syncTimer){ clearTimeout(syncTimer); syncTimer=null;
+  if(syncLiberado && syncAtiva()) syncAuto(); } }
+async function syncAuto(){
+  const c=syncCfg();
+  if(!syncLiberado || syncRodando || c.auto===false || !c.repo || !c.token) return;
+  syncRodando=true;
+  try{
+    const r=await fetch(syncUrl(c),{headers:syncHdr(c)});
+    if(r.status===404){ await syncEnviar(true); return; }   /* ainda nao existe: cria */
+    if(!r.ok) return;                                       /* erro/offline: tenta depois */
+    const j=await r.json();
+    const dados=JSON.parse(decodeURIComponent(escape(atob(String(j.content).replace(/\n/g,'')))));
+    const rem=Number(dados.atualizadoEm||0), loc=Number(S.atualizadoEm||0);
+    if(rem>loc) aplicarRemoto(dados, c);                    /* remoto mais novo: baixa */
+    else if(loc>rem) await syncEnviar(true);                /* local mais novo: sobe */
+    /* igual: nada a fazer */
+  }catch(e){ /* sem rede agora: tenta na proxima */ }
+  finally{ syncRodando=false; }
+}
+$('#syncAutoChk').addEventListener('change', ()=>{
+  const c=syncSalvarCfg();
+  syncStatus(c.auto!==false ? '🔄 Sincronização automática ativa.'
+                            : 'Sincronização automática desativada — use os botões.', '');
+  if(c.auto!==false) syncAuto();
+});
+['#syncRepo','#syncPath','#syncToken'].forEach(sel=>{
+  const el=$(sel); if(el) el.addEventListener('change', ()=>syncSalvarCfg());
+});
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='hidden') syncFlush();      /* sai do app: sincroniza ja */
+});
 
 /* =========================== RENDER =========================== */
 function render(){
@@ -3610,6 +3666,8 @@ function init(){
   applyTheme(getSavedTheme());
   syncEstoqueDesejos();
   render();
+  syncLiberado=true;
+  if(syncAtiva()) syncAuto();          /* puxa o que tem no GitHub */
   // primeira visita: abre o seletor de tema
   let first=false;
   try{ first = !localStorage.getItem(THEME_KEY); }catch(e){}
