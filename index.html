@@ -1999,6 +1999,7 @@ footer{
     <div class="modal-head"><h2 id="tProduto">📦 Adicionar produto</h2><button class="icon-btn" data-close aria-label="Fechar">✕</button></div>
     <div class="modal-body">
       <form class="inline" id="formProduto">
+        <input type="hidden" name="id">
         <div class="field"><label>Produto</label><input type="text" name="nome" required placeholder="Detergente, arroz, sabonete..."></div>
         <div class="field"><label>Gênero do produto</label>
           <select name="genero">
@@ -2013,6 +2014,7 @@ footer{
         <div class="field"><label>Estado</label>
           <select name="status"><option>Cheio</option><option>Aberto</option><option>Quase acabando</option><option>Acabou</option></select></div>
         <div class="field"><label>Marca / tamanho</label><input type="text" name="marca" placeholder="opcional"></div>
+        <div class="field"><label>Valor (R$)</label><input type="text" inputmode="decimal" name="valor" placeholder="0,00"></div>
         <div class="field"><label>Observação</label><input type="text" name="obs" placeholder="opcional"></div>
         <div class="field"><label>&nbsp;</label><button class="btn" type="submit">+ Adicionar</button></div>
       </form>
@@ -2526,11 +2528,30 @@ $('#formDesejo').addEventListener('submit', e=>{
 
 $('#formProduto').addEventListener('submit', e=>{
   e.preventDefault(); const d=formData(e.target);
-  add(S.produtos,{nome:d.nome,genero:d.genero,ambiente:d.ambiente,status:d.status,
-                  marca:d.marca||'',obs:d.obs||''});
-  const novo=S.produtos[0];
-  if(novo && novo.status==='Acabou') reporItemAcabado(novo);
-  e.target.reset(); render(); toast('Produto adicionado 📦');
+  const hid=e.target.querySelector('input[name=id]');
+  const id=(d.id||'').trim();
+  if(id){
+    /* ---- editar produto existente ---- */
+    const p=S.produtos.find(x=>x.id===id);
+    if(p){
+      const antes=p.status;
+      Object.assign(p,{nome:d.nome,genero:d.genero,ambiente:d.ambiente,status:d.status,
+                       marca:d.marca||'',obs:d.obs||'',valor:num(d.valor)});
+      if(p.status==='Acabou') reporItemAcabado(p);
+      else if(antes==='Acabou') reporItemPronto(p);
+      const dz=desejoEstoque(p.id);
+      if(dz){ dz.nome=p.nome; if(num(p.valor)>0) dz.valor=num(p.valor); }
+      save(); render(); toast('Produto atualizado ✏️');
+    }
+  }else{
+    /* ---- novo produto ---- */
+    add(S.produtos,{nome:d.nome,genero:d.genero,ambiente:d.ambiente,status:d.status,
+                    marca:d.marca||'',obs:d.obs||'',valor:num(d.valor)});
+    const novo=S.produtos[0];
+    if(novo && novo.status==='Acabou') reporItemAcabado(novo);
+    render(); toast('Produto adicionado 📦');
+  }
+  e.target.reset(); if(hid) hid.value='';
 });
 
 $('#formPromo').addEventListener('submit', e=>{
@@ -2564,6 +2585,21 @@ function aplicarQuick(k){
   if(m.tipo) f.tipo.value=m.tipo;
   f.descricao.focus();
 }
+function editarProduto(id){
+  const p=S.produtos.find(x=>x.id===id); if(!p) return;
+  abrirModal('modalProduto');
+  const f=$('#formProduto'); if(!f) return;
+  f.querySelector('input[name=id]').value=p.id;
+  f.nome.value=p.nome||'';
+  if(f.genero.value!==p.genero) f.genero.value=p.genero||f.genero.options[0].value;
+  f.ambiente.value=p.ambiente||'casa';
+  f.status.value=p.status||'Cheio';
+  f.marca.value=p.marca||'';
+  f.valor.value = num(p.valor)>0 ? brl(p.valor) : '';
+  f.obs.value=p.obs||'';
+  $('#tProduto').textContent='✏️ Editar produto';
+  f.nome.focus();
+}
 function fecharModais(){
   $$('.backdrop').forEach(m=>m.hidden=true);
   document.body.classList.remove('modal-open');
@@ -2574,7 +2610,12 @@ function abrirModal(id){
   m.hidden=false; document.body.classList.add('modal-open');
   // datas em branco voltam para hoje
   m.querySelectorAll('input[type=date][required]').forEach(i=>{ if(!i.value) i.value=hoje(); });
-  if(id==='modalProduto' && S.amb!=='todos'){ const f=$('#formProduto'); if(f) f.ambiente.value=S.amb; }
+  if(id==='modalProduto'){
+    const f=$('#formProduto');
+    if(f){ f.reset(); f.querySelector('input[name=id]').value='';
+      $('#tProduto').textContent='📦 Adicionar produto';
+      if(S.amb!=='todos') f.ambiente.value=S.amb; }
+  }
   const first=m.querySelector('form input:not([type=date]):not([type=hidden]), form select');
   setTimeout(()=>first&&first.focus(), 60);
 }
@@ -2608,7 +2649,7 @@ function valorUltimaCompra(nome){
 }
 function reporItemAcabado(p, silencioso){
   if(!p || p.status!=='Acabou' || desejoEstoque(p.id)) return false;
-  S.desejos.unshift({id:uid(), nome:p.nome, valor:valorUltimaCompra(p.nome),
+  S.desejos.unshift({id:uid(), nome:p.nome, valor:num(p.valor)||valorUltimaCompra(p.nome),
     prioridade:'Média', alvo:'', loja:'', obs:'', comprado:false, autoEstoque:p.id});
   if(!silencioso){
     save(); render();
@@ -2653,6 +2694,7 @@ document.addEventListener('click', e=>{
     case 'del-desejo': del(S.desejos,id); break;
     case 'toggle-desejo': { const d=S.desejos.find(x=>x.id===id); if(d){ d.comprado=!d.comprado; save(); } } break;
     case 'del-produto': { const p=S.produtos.find(x=>x.id===id); if(p) reporItemPronto(p); del(S.produtos,id); } break;
+    case 'edit-produto': editarProduto(id); break;
     case 'set-status': { const p=S.produtos.find(x=>x.id===id);
       if(p){ p.status=b.dataset.status;
         if(p.status==='Acabou') reporItemAcabado(p); else reporItemPronto(p);
@@ -3435,11 +3477,13 @@ function renderCasa(){
             <span class="tag">${esc(p.genero)}</span>
             <span class="badge ${p.ambiente==='quarto'?'k':'n'}">${p.ambiente==='quarto'?'🛏️ Quarto':'🏠 Casa'}</span>
             ${p.marca?`<span>${esc(p.marca)}</span>`:''}
+            ${num(p.valor)>0?`<b style="color:var(--accent-2)">${brl(p.valor)}</b>`:''}
             ${desejoEstoque(p.id)?'<span class="badge a">⭐ Na lista</span>':''}
           </div>
           ${p.obs?`<div class="mt">${esc(p.obs)}</div>`:''}
           <div class="row">
             ${STATUS.filter(s=>s!==st).map(s=>`<button class="btn sm ghost" data-act="set-status" data-id="${p.id}" data-status="${esc(s)}" title="Mover para ${esc(s)}">${esc(s)}</button>`).join('')}
+            <button class="btn sm ghost" data-act="edit-produto" data-id="${p.id}" title="Editar produto">✎</button>
             <button class="btn sm danger" data-act="del-produto" data-id="${p.id}">✕</button>
           </div>
         </div>`).join('') : '<div class="empty" style="padding:14px 8px">—</div>'}
