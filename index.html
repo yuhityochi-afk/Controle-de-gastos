@@ -1917,6 +1917,7 @@ footer{
         <button type="button" data-quick="mercado">🛒 Mercado</button>
         <button type="button" data-quick="almoco">🍽️ Almoço fora</button>
         <button type="button" data-quick="bilhete">🎫 Bilhete Único</button>
+        <button type="button" data-quick="assinatura">💳 Assinaturas</button>
         <button type="button" data-quick="essencial">🏠 Essencial</button>
         <button type="button" data-quick="mimo">🎁 Mimo</button>
         <button type="button" data-quick="desnecessario">🚫 Desnecessário</button>
@@ -1928,7 +1929,7 @@ footer{
         <div class="field"><label>Categoria</label>
           <select name="categoria">
             <option>Mercado</option><option>Almoço fora</option><option>Bilhete Único</option>
-            <option>Transporte</option><option>Contas</option><option>Saúde</option>
+            <option>Transporte</option><option>Contas</option><option>Assinaturas</option><option>Saúde</option>
             <option>Lazer</option><option>Vestuário</option><option>Casa</option><option>Outros</option>
           </select>
         </div>
@@ -2588,6 +2589,7 @@ const QUICK = {
   mercado:{categoria:'Mercado',tipo:'Essencial'},
   almoco:{categoria:'Almoço fora',tipo:'Pessoal'},
   bilhete:{categoria:'Bilhete Único',tipo:'Pessoal'},
+  assinatura:{categoria:'Assinaturas',tipo:'Essencial'},
   essencial:{tipo:'Essencial'}, mimo:{tipo:'Mimo'}, desnecessario:{tipo:'Desnecessário'}
 };
 function aplicarQuick(k){
