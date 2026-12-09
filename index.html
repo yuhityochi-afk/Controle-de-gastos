@@ -1067,7 +1067,7 @@ main,footer{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(1
 /* 16px nos campos evita o zoom automatico do Safari ao tocar */
 input,select,textarea,
 .field input,.field select,.field textarea,
-.search input,.sort-sel,.metarow input,.monthbox input{font-size:16px}
+.search input,.sort-sel,.metarow input,.monthbox input,.monthbox button{font-size:16px}
 .sort-sel{max-width:none}
 input,select,textarea,button{-webkit-appearance:none;appearance:none}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
@@ -1546,6 +1546,29 @@ footer{
 /* ---------- Sincronização automática ---------- */
 .sync-auto{display:flex;align-items:center;gap:7px;font-size:.83rem;font-weight:600;color:var(--ink);cursor:pointer;user-select:none}
 .sync-auto input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
+
+/* ---------- Calendário ---------- */
+.mes-btn{background:transparent;border:0;padding:0;cursor:pointer;color:var(--ink);
+  font:inherit;letter-spacing:.04em;text-transform:none;
+  display:inline-flex;align-items:center;gap:5px}
+.mes-btn::after{content:'▾';font-size:.72em;opacity:.55}
+.mes-btn:hover{color:var(--accent)}
+.modal-cal{width:min(340px,100%)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.cal-titulo{font-family:var(--font-display);font-weight:700;font-size:1.02rem;letter-spacing:-.01em;text-transform:capitalize}
+.cal-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal-dow{font-size:.64rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--dim);text-align:center;padding-bottom:3px}
+.cal-vazio{pointer-events:none}
+.cal-dia{aspect-ratio:1;min-height:34px;border:1px solid var(--line);background:var(--input-bg);
+  border-radius:10px;color:var(--ink);font-family:var(--font-ui);font-size:.82rem;font-weight:600;
+  cursor:pointer;padding:0;transition:transform .12s,background .15s,border-color .15s}
+.cal-dia:hover{background:var(--btn-hover);border-color:var(--accent);transform:translateY(-1px)}
+.cal-dia.no-mes{background:color-mix(in srgb, var(--grad-2) 30%, var(--input-bg));
+  border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
+.cal-dia.hoje{background:var(--accent);border-color:transparent;color:var(--btn-ink);font-weight:800}
+.cal-rodape{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.cal-dica{font-size:.68rem;color:var(--dim);line-height:1.4;flex:1 1 150px}
 </style>
 </head>
 <body>
@@ -1577,7 +1600,7 @@ footer{
     <button class="btn ghost sm" id="btnImport" title="Restaurar dados de um arquivo">Importar</button>
     <button class="btn ghost sm" id="btnSync" title="Sincronizar dados com o GitHub (celular x computador)">☁ Sync</button>
     <input type="file" id="fileImport" accept="application/json" hidden>
-    <span class="monthbox">📅 <input type="month" id="mesRef" aria-label="Mês de referência"></span>
+    <span class="monthbox">📅 <input type="month" id="mesRef" aria-label="Mês de referência" hidden><button type="button" class="mes-btn" id="mesBtn" aria-haspopup="dialog">dezembro de 2026</button></span>
   </div>
 </header>
 
@@ -2074,6 +2097,24 @@ footer{
   </div>
 </div>
 
+<div class="backdrop" id="modalCal" hidden>
+  <div class="modal modal-cal" role="dialog" aria-modal="true" aria-labelledby="tCal">
+    <div class="modal-head"><h2 id="tCal">📅 Calendário</h2><button class="icon-btn" data-close aria-label="Fechar">✕</button></div>
+    <div class="modal-body">
+      <div class="cal-nav">
+        <button type="button" class="btn sm ghost" id="calPrev" aria-label="Mês anterior">‹</button>
+        <div class="cal-titulo" id="calTitulo"></div>
+        <button type="button" class="btn sm ghost" id="calNext" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="cal-dias" id="calDias"></div>
+      <div class="cal-rodape">
+        <button type="button" class="btn sm" id="calHoje">🎯 Hoje</button>
+        <span class="cal-dica">Toque num dia para usar aquele mês como referência.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <button class="fab" id="fab" data-open="modalGasto" aria-label="Adicionar">＋</button>
 
 <!-- ============ INTRO: BOAS-VINDAS ============ -->
@@ -2479,6 +2520,55 @@ $('#tabs').addEventListener('click', e=>{
 });
 $('#mesRef').addEventListener('change', e=>{ S.mes = e.target.value || mesAtual(); save(); render(); });
 
+/* ---------- CALENDÁRIO (mês de referência) ---------- */
+let calA=0, calM=0;
+function calendarioAbrir(){
+  const p=(S.mes||mesAtual()).split('-');
+  calA=Number(p[0])||new Date().getFullYear();
+  calM=(Number(p[1])||new Date().getMonth()+1)-1;
+  abrirModal('modalCal'); calendarioRender();
+}
+function calendarioRender(){
+  const t=new Date(calA,calM,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  $('#calTitulo').textContent=t.charAt(0).toUpperCase()+t.slice(1);
+  const hp=hoje().split('-'), hA=Number(hp[0]), hM=Number(hp[1])-1, hD=Number(hp[2]);
+  const offset=(new Date(calA,calM,1).getDay()+6)%7;              /* segunda = 0 */
+  const dias=new Date(calA,calM+1,0).getDate();
+  const mm=String(calM+1).padStart(2,'0');
+  const ref=(S.mes||mesAtual());
+  let h=['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<span class="cal-dow">${d}</span>`).join('');
+  for(let i=0;i<offset;i++) h+='<span class="cal-vazio"></span>';
+  for(let d=1;d<=dias;d++){
+    const cls='cal-dia'+(calA===hA&&calM===hM&&d===hD?' hoje':'')+(calA+'-'+mm===ref?' no-mes':'');
+    h+=`<button type="button" class="${cls}" data-dia="${d}">${d}</button>`;
+  }
+  $('#calDias').innerHTML=h;
+}
+function calendarioEscolher(){
+  const m=calA+'-'+String(calM+1).padStart(2,'0');
+  $('#mesRef').value=m;
+  $('#mesRef').dispatchEvent(new Event('change'));
+  fecharModais();
+  toast('🗓️ Mês de referência: '+nomeMes(m));
+}
+function calendarioSoma(n){
+  calM+=n;
+  if(calM<0){ calM=11; calA--; } else if(calM>11){ calM=0; calA++; }
+  calendarioRender();
+}
+$('#mesBtn').addEventListener('click', calendarioAbrir);
+$('#calPrev').addEventListener('click', ()=>calendarioSoma(-1));
+$('#calNext').addEventListener('click', ()=>calendarioSoma(1));
+$('#calDias').addEventListener('click', e=>{
+  if(e.target.closest('[data-dia]')) calendarioEscolher();
+});
+$('#calHoje').addEventListener('click', ()=>{
+  const p=hoje().split('-'); calA=Number(p[0]); calM=Number(p[1])-1;
+  calendarioEscolher();
+});
+
+
+
 $('#btnExport').addEventListener('click', ()=>{
   // iPhone: abre a folha de compartilhar ("Salvar em Arquivos", AirDrop, WhatsApp...)
   try{
@@ -2874,6 +2964,7 @@ function render(){
   $$('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===S.aba));
   $$('section.tab').forEach(s=>s.classList.toggle('on', s.id==='tab-'+S.aba));
   $('#mesRef').value = S.mes;
+  const mb=$('#mesBtn'); if(mb) mb.textContent=nomeMes(S.mes);
   const fab=$('#fab'); if(fab) fab.dataset.open = MODAL_ABA[S.aba]||'modalGasto';
   renderChips();
   ({painel:renderPainel, renda:renderRenda, gastos:renderGastos, mercados:renderMercados,
