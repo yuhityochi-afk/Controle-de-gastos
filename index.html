@@ -1996,6 +1996,7 @@ footer{
     <div class="modal-head"><h2 id="tDesejo">⭐ Novo desejo</h2><button class="icon-btn" data-close aria-label="Fechar">✕</button></div>
     <div class="modal-body">
       <form class="inline" id="formDesejo">
+        <input type="hidden" name="id">
         <div class="field"><label>Objeto</label><input type="text" name="nome" required placeholder="Fone de ouvido, sapato..."></div>
         <div class="field"><label>Valor fixo (R$)</label><input type="text" inputmode="decimal" name="valor" required placeholder="0,00"></div>
         <div class="field"><label>Prioridade</label>
@@ -2624,9 +2625,13 @@ $('#formMercado').querySelector('[name=dia]').value = hoje();
 
 $('#formDesejo').addEventListener('submit', e=>{
   e.preventDefault(); const d=formData(e.target);
-  add(S.desejos,{nome:d.nome,valor:num(d.valor),prioridade:d.prioridade,alvo:d.alvo||'',
-                 loja:d.loja||'',obs:d.obs||'',comprado:false});
-  e.target.reset(); render(); toast('Desejo adicionado ⭐');
+  const dados={nome:d.nome,valor:num(d.valor),prioridade:d.prioridade,alvo:d.alvo||'',
+               loja:d.loja||'',obs:d.obs||''};
+  const atual=d.id && S.desejos.find(x=>x.id===d.id);
+  if(atual){ Object.assign(atual,dados); save(); }
+  else add(S.desejos,Object.assign(dados,{comprado:false}));
+  e.target.reset(); e.target.querySelector('input[name=id]').value='';
+  render(); toast(atual?'Desejo atualizado ⭐':'Desejo adicionado ⭐');
 });
 
 $('#formProduto').addEventListener('submit', e=>{
@@ -2709,6 +2714,15 @@ function fecharModais(){
   $$('.backdrop').forEach(m=>m.hidden=true);
   document.body.classList.remove('modal-open');
 }
+function editarDesejo(id){
+  const d=S.desejos.find(x=>x.id===id); if(!d) return;
+  abrirModal('modalDesejo');
+  const f=$('#formDesejo');
+  ['id','nome','prioridade','alvo','loja','obs'].forEach(k=>f.querySelector(`[name=${k}]`).value=d[k]||'');
+  f.querySelector('[name=valor]').value=String(num(d.valor)).replace('.',',');
+  $('#tDesejo').textContent='✏️ Editar desejo';
+  f.querySelector('button[type=submit]').textContent='Salvar alterações';
+}
 function abrirModal(id){
   const m=document.getElementById(id); if(!m) return;
   fecharModais();
@@ -2720,6 +2734,11 @@ function abrirModal(id){
     if(f){ f.reset(); f.querySelector('input[name=id]').value='';
       $('#tProduto').textContent='📦 Adicionar produto';
       if(S.amb!=='todos') f.ambiente.value=S.amb; }
+  }
+  if(id==='modalDesejo'){
+    const f=$('#formDesejo'); f.reset(); f.querySelector('input[name=id]').value='';
+    $('#tDesejo').textContent='⭐ Novo desejo';
+    f.querySelector('button[type=submit]').textContent='+ Adicionar desejo';
   }
   const first=m.querySelector('form input:not([type=date]):not([type=hidden]), form select');
   setTimeout(()=>first&&first.focus(), 60);
@@ -2796,6 +2815,7 @@ document.addEventListener('click', e=>{
       del(S.despesas,id); }
       break;
     case 'del-mercado': del(S.mercados,id); break;
+    case 'edit-desejo': editarDesejo(id); break;
     case 'del-desejo': del(S.desejos,id); break;
     case 'toggle-desejo': { const d=S.desejos.find(x=>x.id===id); if(d){ d.comprado=!d.comprado; save(); } } break;
     case 'del-produto': { const p=S.produtos.find(x=>x.id===id); if(p) reporItemPronto(p); del(S.produtos,id); } break;
@@ -3455,6 +3475,7 @@ function renderDesejos(){
         <div class="dcard-cap">o saldo do mês cobre ${Math.round(pc)}%</div>`}
       <div class="dcard-actions">
         <button class="btn sm grow ${d.comprado?'ghost':'ok'}" data-act="toggle-desejo" data-id="${d.id}">${d.comprado?'↩ Reabrir':'✓ Comprei'}</button>
+        <button class="btn sm ghost" data-act="edit-desejo" data-id="${d.id}" title="Editar">✏️ Editar</button>
         <button class="btn sm danger" data-act="del-desejo" data-id="${d.id}" title="Excluir">✕</button>
       </div>
     </article>`;
