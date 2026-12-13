@@ -3475,7 +3475,7 @@ function renderDesejos(){
         <div class="dcard-cap">o saldo do mês cobre ${Math.round(pc)}%</div>`}
       <div class="dcard-actions">
         <button class="btn sm grow ${d.comprado?'ghost':'ok'}" data-act="toggle-desejo" data-id="${d.id}">${d.comprado?'↩ Reabrir':'✓ Comprei'}</button>
-        <button class="btn sm ghost" data-act="edit-desejo" data-id="${d.id}" title="Editar">✏️ Editar</button>
+        <button class="btn sm ghost" data-act="edit-desejo" data-id="${d.id}" title="Editar" aria-label="Editar">✏️</button>
         <button class="btn sm danger" data-act="del-desejo" data-id="${d.id}" title="Excluir">✕</button>
       </div>
     </article>`;
