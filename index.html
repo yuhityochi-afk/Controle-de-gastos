@@ -1569,6 +1569,9 @@ footer{
 .cal-dia.hoje{background:var(--accent);border-color:transparent;color:var(--btn-ink);font-weight:800}
 .cal-rodape{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
 .cal-dica{font-size:.68rem;color:var(--dim);line-height:1.4;flex:1 1 150px}
+
+/* ---------- Ações da tabela de lançamentos ---------- */
+.row-acts{display:inline-flex;gap:6px;align-items:center;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -1946,6 +1949,7 @@ footer{
         <button type="button" data-quick="desnecessario">🚫 Desnecessário</button>
       </div>
       <form class="inline" id="formGasto">
+        <input type="hidden" name="id">
         <div class="field"><label>Valor (R$)</label><input type="text" inputmode="decimal" name="valor" required placeholder="0,00"></div>
         <div class="field"><label>Descrição</label><input type="text" name="descricao" required placeholder="Arroz, almoço, gasosa..."></div>
         <div class="field"><label>Onde gastei (local)</label><input type="text" name="local" placeholder="Assaí, restaurante X, farmácia..."></div>
@@ -2608,12 +2612,45 @@ $('#formRenda').addEventListener('submit', e=>{
 
 $('#formGasto').addEventListener('submit', e=>{
   e.preventDefault(); const d=formData(e.target);
-  add(S.despesas,{valor:num(d.valor),descricao:d.descricao,local:d.local||'',categoria:d.categoria,
-                  tipo:d.tipo,data:d.data,obs:d.obs||''});
-  if(d.categoria==='Bilhete Único') S.bilheteSaldo = Math.max(0, num(S.bilheteSaldo)-num(d.valor));
-  save(); e.target.reset(); e.target.data.value=hoje(); render(); toast('Gasto registrado ✅');
+  const id=(d.id||'').trim();
+  const hid=e.target.querySelector('input[name=id]');
+  if(id){
+    /* ---- editar lançamento existente ---- */
+    const g=S.despesas.find(x=>x.id===id);
+    if(g){
+      if(g.categoria==='Bilhete Único') S.bilheteSaldo=num(S.bilheteSaldo)+num(g.valor); /* devolve o desconto antigo */
+      Object.assign(g,{valor:num(d.valor),descricao:d.descricao,local:d.local||'',categoria:d.categoria,
+                       tipo:d.tipo,data:d.data,obs:d.obs||''});
+      if(d.categoria==='Bilhete Único') S.bilheteSaldo=Math.max(0, num(S.bilheteSaldo)-num(d.valor));
+      save(); render(); toast('Gasto atualizado ✏️');
+    }
+  }else{
+    /* ---- novo gasto ---- */
+    add(S.despesas,{valor:num(d.valor),descricao:d.descricao,local:d.local||'',categoria:d.categoria,
+                    tipo:d.tipo,data:d.data,obs:d.obs||''});
+    if(d.categoria==='Bilhete Único') S.bilheteSaldo = Math.max(0, num(S.bilheteSaldo)-num(d.valor));
+    save(); render(); toast('Gasto registrado ✅');
+  }
+  e.target.reset(); e.target.data.value=hoje(); if(hid) hid.value='';
 });
 $('#formGasto').querySelector('[name=data]').value = hoje();
+
+function editarGasto(id){
+  const g=S.despesas.find(x=>x.id===id); if(!g) return;
+  abrirModal('modalGasto');
+  const f=$('#formGasto'); if(!f) return;
+  f.querySelector('input[name=id]').value=g.id;
+  f.valor.value = num(g.valor)>0 ? brl(g.valor) : '';
+  f.descricao.value=g.descricao||'';
+  f.local.value=g.local||'';
+  const setOpt=(sel,v)=>{ if(sel && Array.from(sel.options).some(o=>o.value===v)) sel.value=v; };
+  setOpt(f.categoria, g.categoria);
+  setOpt(f.tipo, g.tipo);
+  f.data.value=g.data||hoje();
+  f.obs.value=g.obs||'';
+  $('#tGasto').innerHTML=PAW+' Editar gasto';
+  f.valor.focus();
+}
 
 $('#formMercado').addEventListener('submit', e=>{
   e.preventDefault(); const d=formData(e.target);
@@ -2713,6 +2750,11 @@ function abrirModal(id){
   const m=document.getElementById(id); if(!m) return;
   fecharModais();
   m.hidden=false; document.body.classList.add('modal-open');
+  if(id==='modalGasto'){
+    const f=$('#formGasto');
+    if(f){ f.reset(); const h=f.querySelector('input[name=id]'); if(h) h.value='';
+      $('#tGasto').innerHTML='🧾 Novo gasto'; }
+  }
   // datas em branco voltam para hoje
   m.querySelectorAll('input[type=date][required]').forEach(i=>{ if(!i.value) i.value=hoje(); });
   if(id==='modalProduto'){
@@ -2795,6 +2837,7 @@ document.addEventListener('click', e=>{
       if(g && g.categoria==='Bilhete Único') S.bilheteSaldo=num(S.bilheteSaldo)+num(g.valor);
       del(S.despesas,id); }
       break;
+    case 'edit-gasto': editarGasto(id); break;
     case 'del-mercado': del(S.mercados,id); break;
     case 'del-desejo': del(S.desejos,id); break;
     case 'toggle-desejo': { const d=S.desejos.find(x=>x.id===id); if(d){ d.comprado=!d.comprado; save(); } } break;
@@ -3147,7 +3190,7 @@ function renderGastos(){
       <td><span class="badge ${g.categoria==='Mercado'?'':g.categoria==='Almoço fora'?'a':g.categoria==='Bilhete Único'?'p':'n'}">${esc(g.categoria)}</span></td>
       <td><span class="badge ${g.tipo==='Essencial'?'g':g.tipo==='Mimo'?'p':g.tipo==='Desnecessário'?'r':'a'}">${esc(g.tipo)}</span></td>
       <td class="num"><b>${brl(g.valor)}</b></td>
-      <td class="num"><button class="btn sm danger" data-act="del-gasto" data-id="${g.id}">✕</button></td>
+      <td class="num"><span class="row-acts"><button class="btn sm ghost" data-act="edit-gasto" data-id="${g.id}" title="Editar gasto">${PAW}</button><button class="btn sm danger" data-act="del-gasto" data-id="${g.id}">✕</button></span></td>
     </tr>`).join('')}</tbody>
     <tfoot><tr><th colspan="5">Total</th><th class="num">${brl(total)}</th><th></th></tr></tfoot>`
     : `<tbody><tr><td><div class="empty">Nenhum gasto encontrado com esses filtros.</div></td></tr></tbody>`;
